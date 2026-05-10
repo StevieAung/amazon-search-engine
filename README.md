@@ -53,36 +53,101 @@ data/amazon_categories.csv
 These CSV files are intentionally ignored by Git because the product dataset is
 large.
 
+## Where to Run Commands
+
+Run all commands from the project root folder:
+
+```text
+amazon-search-engine/
+```
+
+Python commands should be run with the virtual environment activated:
+
+- `python -m pip install ...`
+- `python -m ipykernel ...`
+- `jupyter notebook`
+- `streamlit run app.py`
+
+Docker commands should be run from the project root, but they do not need the
+virtual environment:
+
+- `docker compose up -d`
+- `docker compose ps`
+- `docker compose down`
+
 ## Setup
 
 1. Create a virtual environment:
+
+macOS Terminal:
 
 ```bash
 python3 -m venv venv
 ```
 
+Windows PowerShell:
+
+```powershell
+py -m venv venv
+```
+
 2. Activate the virtual environment:
+
+macOS Terminal:
 
 ```bash
 source venv/bin/activate
 ```
 
+Windows PowerShell:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks activation, run this once in the project terminal and try
+again:
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
 3. Install Python dependencies:
 
+macOS Terminal:
+
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+```
+
+Windows PowerShell:
+
+```powershell
+python -m pip install -r requirements.txt
 ```
 
 4. Register the virtual environment as a Jupyter kernel:
 
+macOS Terminal:
+
 ```bash
-pip install ipykernel
+python -m pip install ipykernel
+python -m ipykernel install --user --name amazon-search-engine --display-name "Amazon Search Engine"
+```
+
+Windows PowerShell:
+
+```powershell
+python -m pip install ipykernel
 python -m ipykernel install --user --name amazon-search-engine --display-name "Amazon Search Engine"
 ```
 
 ## Start ElasticSearch
 
 This project uses `docker-compose.yml` as the shared team setup.
+Run these Docker commands from the project root folder where
+`docker-compose.yml` is located. They are the same on macOS Terminal and
+Windows PowerShell.
 
 1. Optional: if port `9200` is already used by another ElasticSearch container,
    stop that container first in Docker Desktop or run:
@@ -99,8 +164,16 @@ docker compose up -d
 
 3. Check that the server is running:
 
+macOS Terminal:
+
 ```bash
 curl http://localhost:9200
+```
+
+Windows PowerShell:
+
+```powershell
+curl.exe http://localhost:9200
 ```
 
 You should see a JSON response from ElasticSearch.
@@ -119,9 +192,19 @@ docker compose down
 
 ## Run the Search Notebook
 
+Run this command from the project root with the virtual environment activated.
+
 1. Start Jupyter:
 
+macOS Terminal:
+
 ```bash
+jupyter notebook
+```
+
+Windows PowerShell:
+
+```powershell
 jupyter notebook
 ```
 
@@ -153,25 +236,36 @@ Full indexing can take several minutes. To do a quick test first, set
 
 ## Run the Search UI
 
-1. Make sure ElasticSearch is running:
+1. Make sure ElasticSearch is running from the project root. The virtual
+   environment is not required for Docker commands:
 
 ```bash
 docker compose up -d
 ```
 
-2. Start the Streamlit app:
+2. Start the Streamlit app from the project root with the virtual environment
+   activated:
+
+macOS Terminal:
 
 ```bash
 streamlit run app.py
 ```
 
+Windows PowerShell:
+
+```powershell
+streamlit run app.py
+```
+
 3. Open the local URL shown in the terminal.
 
-4. In the sidebar, click `Create index`, then click `Index products`.
+4. Make sure the `amazon_products` index has already been created from the
+   notebook indexing workflow.
 
 5. Search from the main search box.
 
-6. Optional: use the sidebar filters to narrow results by category, price range,
+6. Optional: use the filters below the search box to narrow results by category, price range,
    minimum rating, minimum review count, or best-seller status.
 
 If you already built the full index from the notebook, you can search
