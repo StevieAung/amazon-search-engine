@@ -1,0 +1,22 @@
+# Ignore virtual environments
+venv/
+myenv/
+
+# Ignore data files (large), but keep data instructions in Git
+data/*
+!data/README.md
+!data/.gitkeep
+
+# Ignore Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+.streamlit/secrets.toml
+
+# macOS
+.DS_Store
