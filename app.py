@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+from html import escape
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import pandas as pd
 import streamlit as st
@@ -68,7 +70,7 @@ def inject_styles() -> None:
 
         .loading-circle__ring {
             animation: loading-circle-spin 0.8s linear infinite;
-            border: 4px solid rgba(250, 250, 250, 0.22);
+            border: 4px solid rgba(49, 51, 63, 0.16);
             border-radius: 50%;
             border-top-color: #ff9900;
             height: 34px;
@@ -76,7 +78,7 @@ def inject_styles() -> None:
         }
 
         .loading-circle__label {
-            color: rgba(250, 250, 250, 0.78);
+            color: rgba(49, 51, 63, 0.72);
             font-size: 0.95rem;
         }
 
@@ -84,6 +86,93 @@ def inject_styles() -> None:
             to {
                 transform: rotate(360deg);
             }
+        }
+
+        .result-meta {
+            align-items: center;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            margin: 0 0 0.65rem;
+        }
+
+        .result-meta__chip {
+            align-items: baseline;
+            background: rgba(255, 153, 0, 0.12);
+            border: 1px solid rgba(255, 153, 0, 0.28);
+            border-radius: 999px;
+            color: #2c2f36;
+            display: inline-flex;
+            font-size: 0.82rem;
+            font-weight: 700;
+            gap: 0.28rem;
+            line-height: 1;
+            padding: 0.34rem 0.52rem;
+            white-space: nowrap;
+        }
+
+        .result-meta__label {
+            color: rgba(49, 51, 63, 0.62);
+            font-size: 0.66rem;
+            font-weight: 650;
+            letter-spacing: 0;
+            text-transform: uppercase;
+        }
+
+        .result-meta__chip--soft {
+            background: rgba(49, 51, 63, 0.06);
+            border-color: rgba(49, 51, 63, 0.12);
+            color: rgba(49, 51, 63, 0.82);
+            font-weight: 650;
+        }
+
+        .result-image {
+            align-items: center;
+            background: #ffffff;
+            border-radius: 0.35rem;
+            display: flex;
+            height: 180px;
+            justify-content: center;
+            margin-bottom: 0.8rem;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .result-image img {
+            display: block;
+            max-height: 100%;
+            max-width: 100%;
+            object-fit: contain;
+        }
+
+        .result-title {
+            font-size: 1.05rem;
+            font-weight: 750;
+            line-height: 1.3;
+            margin: 0 0 0.45rem;
+        }
+
+        .result-title a {
+            color: #0057a8;
+            text-decoration-thickness: 0.08em;
+            text-underline-offset: 0.13em;
+        }
+
+        .result-url {
+            color: rgba(49, 51, 63, 0.62);
+            font-size: 0.8rem;
+            line-height: 1.35;
+            margin: 0 0 0.7rem;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .result-asin {
+            color: rgba(49, 51, 63, 0.62);
+            font-size: 0.9rem;
+            margin: 0;
         }
         </style>
         """,
@@ -108,38 +197,69 @@ def render_result(result: dict[str, Any], category_names: dict[int, str]) -> Non
         category_name = None
 
     with st.container(border=True):
-        columns = st.columns([1, 4], vertical_alignment="top")
+        if image_url:
+            st.markdown(
+                f'<div class="result-image"><img src="{escape(str(image_url), quote=True)}" '
+                f'alt="{escape(str(title), quote=True)}"></div>',
+                unsafe_allow_html=True,
+            )
 
-        with columns[0]:
-            if image_url:
-                st.image(image_url, width="stretch")
+        chips = []
+        if price not in (None, "", 0):
+            chips.append(("Price", f"${float(price):,.2f}", ""))
+        if stars not in (None, ""):
+            chips.append(("Stars", f"{float(stars):.1f}", ""))
+        if reviews not in (None, ""):
+            chips.append(("Reviews", f"{int(reviews):,}", ""))
+        if score is not None:
+            chips.append(("Score", f"{float(score):.2f}", ""))
+        if is_best_seller:
+            chips.append(("", "Best seller", " result-meta__chip--soft"))
+        if category_name:
+            chips.append(("", category_name, " result-meta__chip--soft"))
 
-        with columns[1]:
-            if url:
-                st.markdown(f"#### [{title}]({url})")
-            else:
-                st.markdown(f"#### {title}")
+        if chips:
+            chip_parts = []
+            for label, value, variant in chips:
+                label_html = (
+                    f'<span class="result-meta__label">{escape(label)}</span>'
+                    if label
+                    else ""
+                )
+                chip_parts.append(
+                    f'<span class="result-meta__chip{variant}">'
+                    f"{label_html}{escape(value)}</span>"
+                )
+            chip_html = "".join(chip_parts)
+            st.markdown(f'<div class="result-meta">{chip_html}</div>', unsafe_allow_html=True)
 
-            facts = []
-            if price not in (None, "", 0):
-                facts.append(f"${float(price):,.2f}")
-            if stars not in (None, ""):
-                facts.append(f"{float(stars):.1f} stars")
-            if reviews not in (None, ""):
-                facts.append(f"{int(reviews):,} reviews")
-            if is_best_seller:
-                facts.append("Best seller")
-            if category_name:
-                facts.append(category_name)
-            if score is not None:
-                facts.append(f"score {float(score):.2f}")
+        safe_title = escape(str(title))
+        safe_url = escape(str(url), quote=True)
+        if url:
+            st.markdown(
+                f'<p class="result-title"><a href="{safe_url}" target="_blank" '
+                f'rel="noopener noreferrer">{safe_title}</a></p>',
+                unsafe_allow_html=True,
+            )
+        else:
+            st.markdown(f'<p class="result-title">{safe_title}</p>', unsafe_allow_html=True)
 
-            if facts:
-                st.caption(" | ".join(facts))
+        if url:
+            parsed_url = urlparse(str(url))
+            display_url = parsed_url.netloc + parsed_url.path
+            if parsed_url.query:
+                display_url = f"{display_url}?{parsed_url.query}"
+            st.markdown(
+                f'<p class="result-url">{escape(display_url or str(url))}</p>',
+                unsafe_allow_html=True,
+            )
 
-            asin = result.get("asin")
-            if asin:
-                st.caption(f"ASIN: {asin}")
+        asin = result.get("asin")
+        if asin:
+            st.markdown(
+                f'<p class="result-asin">ASIN: {escape(str(asin))}</p>',
+                unsafe_allow_html=True,
+            )
 
 
 def main() -> None:
@@ -169,19 +289,24 @@ def main() -> None:
                 st.metric("Indexed products", indexed_products)
 
                 if not has_index:
-                    st.warning(
-                        "No product index found. Run the notebook indexing workflow first."
-                    )
+                    st.warning("No product index found. Run the notebook indexing workflow first.")
                 elif indexed_products == 0:
-                    st.warning(
-                        "The product index is empty. Run the notebook indexing workflow first."
-                    )
+                    st.warning("The product index is empty. Run the notebook indexing workflow first.")
             else:
                 st.error("ElasticSearch is not responding.")
         except ElasticsearchException as error:
             st.error(f"Connection failed: {error}")
 
-    query = st.text_input("Search products", placeholder="Try: luggage, wireless headphones, phone case")
+    with st.form("search_form"):
+        search_row = st.columns([5, 1], vertical_alignment="bottom")
+        with search_row[0]:
+            query = st.text_input(
+                "Search products",
+                placeholder="Try: luggage, wireless headphones, phone case",
+            )
+        with search_row[1]:
+            st.form_submit_button("Search", type="primary", use_container_width=True)
+
     category_options = ["All categories"] + [
         category["category_name"] for category in categories
     ]
@@ -270,14 +395,17 @@ def main() -> None:
     finally:
         loading_slot.empty()
 
-    heading = f"Results for \"{query}\"" if query else "Filtered products"
+    heading = f'Results for "{query}"' if query else "Filtered products"
     st.subheader(heading)
     if not results:
         st.warning("No matching products found.")
         return
 
-    for result in results:
-        render_result(result, category_names)
+    for row_start in range(0, len(results), 3):
+        columns = st.columns(3)
+        for column, result in zip(columns, results[row_start:row_start + 3]):
+            with column:
+                render_result(result, category_names)
 
 
 if __name__ == "__main__":
