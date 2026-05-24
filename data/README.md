@@ -1,6 +1,6 @@
 # Data Folder
 
-Place local dataset files here.
+Place the local dataset files here before running the notebook.
 
 Expected files:
 

@@ -1,6 +1,6 @@
 elasticsearch>=7.10,<8
 pandas
-matplotlib
 jupyter
 notebook
+ipykernel
 streamlit

@@ -95,13 +95,7 @@ class AmazonSearchEngine:
         """Search products by title and return hit sources with scores."""
         body = self._build_search_body(query=query, size=size)
         response = self.client.search(index=self.index_name, body=body)
-
-        results: list[dict[str, Any]] = []
-        for hit in response["hits"]["hits"]:
-            source = hit.get("_source", {})
-            source["_score"] = hit.get("_score")
-            results.append(source)
-        return results
+        return self._format_hits(response)
 
     def filtered_search(
         self,
@@ -126,7 +120,9 @@ class AmazonSearchEngine:
             best_seller_only=best_seller_only,
         )
         response = self.client.search(index=self.index_name, body=body)
+        return self._format_hits(response)
 
+    def _format_hits(self, response: dict[str, Any]) -> list[dict[str, Any]]:
         results: list[dict[str, Any]] = []
         for hit in response["hits"]["hits"]:
             source = hit.get("_source", {})

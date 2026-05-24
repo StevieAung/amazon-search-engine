@@ -1,1 +1,1 @@
-"""Amazon product search engine package."""
+"""Amazon product search package."""
